@@ -197,6 +197,27 @@
       }
       .stimulus .st-label { display: block; font-weight: 800; font-size: 13.5px; color: var(--warn); margin-bottom: 4px; }
       .qtext { font-size: 17.5px; font-weight: 600; line-height: 1.75; white-space: pre-line; margin: 0 0 18px; }
+      /* ---------- Question media: image + table ---------- */
+      .qmedia:empty { display: none; }
+      .qimg {
+        display: block; max-width: 100%; height: auto;
+        border: 1px solid var(--line); border-radius: 12px;
+        margin: 0 0 14px; cursor: zoom-in; background: var(--surface-2);
+      }
+      .qtable { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 14.5px; line-height: 1.6; }
+      .qtable th, .qtable td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+      .qtable th { background: var(--accent-soft); font-weight: 800; }
+      .qtable td { background: var(--surface); }
+      .opt.opt-has-img { flex-wrap: wrap; }
+      .opt .opt-img { flex-basis: 100%; max-width: 100%; margin-top: 8px; cursor: zoom-in; }
+      .img-overlay {
+        position: fixed; inset: 0; z-index: 100; display: none;
+        background: rgba(0, 0, 0, 0.85); padding: 20px;
+        align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+      }
+      .img-overlay.open { display: flex; }
+      .img-overlay img { max-width: 100%; max-height: 85vh; border-radius: 12px; background: #fff; }
+      .img-overlay-hint { color: #fff; font-size: 14px; }
       .options { display: grid; gap: 10px; }
       .opt {
         display: flex; align-items: flex-start; gap: 12px; width: 100%;
@@ -504,8 +525,10 @@
           <div class="stimulus hidden" id="stimulusBox">
             <span class="st-label" id="stimulusLabel"></span>
             <span id="stimulusText"></span>
+            <div class="qmedia" id="stimulusMedia"></div>
           </div>
           <p class="qtext" id="qText"></p>
+          <div class="qmedia" id="qMedia"></div>
           <div class="options" id="optionsBox"></div>
           <div class="nav-row">
             <button class="btn btn-prev" id="btnPrev" type="button">← আগের প্রশ্ন</button>
@@ -708,6 +731,12 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           <button class="btn btn-go" id="btnConfirmSubmit" type="button">জমা দাও</button>
         </div>
       </div>
+    </div>
+
+    <!-- Full-size view for question images (tap a question image to open) -->
+    <div class="img-overlay" id="imgOverlay" role="dialog" aria-label="ছবি বড় করে দেখা">
+      <img id="imgOverlayImg" alt="প্রশ্নের ছবি">
+      <span class="img-overlay-hint">বন্ধ করতে ট্যাপ করো</span>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
@@ -1483,6 +1512,41 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           e: "ডিজিটাল কনটেন্ট টেক্সট, ছবি, অডিও ও ভিডিও— সব ধরনেরই হয়।" }
       ];
 
+      /* Demo exam: shows how a question image + table looks (ICT, Class 9, Ch. 4).
+         The diagram below is an inline SVG data-URL, so it needs no external file. */
+      var DEMO_IMG_SVG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220">' +
+        '<rect width="640" height="220" fill="#f4f8ff"/>' +
+        '<rect x="20" y="70" width="150" height="80" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>' +
+        '<text x="95" y="105" text-anchor="middle" font-size="20" fill="#1e293b">ইনপুট</text>' +
+        '<text x="95" y="132" text-anchor="middle" font-size="15" fill="#64748b">কীবোর্ড</text>' +
+        '<rect x="245" y="70" width="150" height="80" rx="12" fill="#2563eb"/>' +
+        '<text x="320" y="105" text-anchor="middle" font-size="20" fill="#ffffff">প্রসেস</text>' +
+        '<text x="320" y="132" text-anchor="middle" font-size="15" fill="#dbeafe">CPU</text>' +
+        '<rect x="470" y="70" width="150" height="80" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>' +
+        '<text x="545" y="105" text-anchor="middle" font-size="20" fill="#1e293b">আউটপুট</text>' +
+        '<text x="545" y="132" text-anchor="middle" font-size="15" fill="#64748b">মনিটর</text>' +
+        '<path d="M170 110 H245" stroke="#2563eb" stroke-width="3" marker-end="url(#ar)"/>' +
+        '<path d="M395 110 H470" stroke="#2563eb" stroke-width="3" marker-end="url(#ar)"/>' +
+        '<defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2563eb"/></marker></defs>' +
+        '</svg>');
+      var DEMO_EXAM = {
+        label: "নমুনা পরীক্ষা — ছবি ও টেবিল",
+        sub: "ছবি/টেবিলসহ প্রশ্ন কেমন দেখায় · চতুর্থ অধ্যায়: আমাদের লেখালেখি ও হিসাব",
+        meta1: "অধ্যায় ৪", meta1Label: "চতুর্থ অধ্যায়",
+        stimuli: {}, minutes: 5, tag: "নমুনা",
+        questions: [
+          { q: "নিচের টেবিলটি দেখে উত্তর দাও — হিসাব-নিকাশের কাজে কোন সফটওয়্যারটি ব্যবহার করা হয়?",
+            table: [["সফটওয়্যার", "কাজ"], ["MS Word", "লেখালেখি"], ["MS Excel", "হিসাব-নিকাশ"], ["MS PowerPoint", "উপস্থাপনা"]],
+            o: ["MS Word", "MS Excel", "MS PowerPoint", "Notepad"], a: 1,
+            e: "টেবিলে দেখা যাচ্ছে MS Excel হিসাব-নিকাশের কাজে ব্যবহার করা হয়।" },
+          { q: "ছবিতে কম্পিউটারের কাজের ধাপগুলো দেখানো হয়েছে। মাঝের ধাপটির নাম কী?",
+            img: DEMO_IMG_SVG, imgAlt: "ইনপুট → প্রসেস → আউটপুট চিত্র",
+            o: ["ইনপুট", "প্রসেস", "আউটপুট", "সংরক্ষণ"], a: 1,
+            e: "ছবিতে মাঝের ধাপটি প্রসেস (CPU), যেখানে ইনপুট ডেটা প্রক্রিয়াজাত করা হয়।" }
+        ]
+      };
+
       var ICT9_EXAMS = [
         { label: "পরীক্ষা ১", sub: "গুরুত্বপূর্ণ বোর্ড ও উদ্দীপক প্রশ্ন · চতুর্থ অধ্যায়: আমাদের লেখালেখি ও হিসাব",
           meta1: "অধ্যায় ৪", meta1Label: "চতুর্থ অধ্যায়", stimuli: STIMULI_ICT9_1, questions: QUESTIONS_ICT9_1, minutes: 25 },
@@ -1491,7 +1555,8 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         { label: "পরীক্ষা ৩", sub: "মাল্টিমিডিয়া ও প্রেজেন্টেশন · পঞ্চম অধ্যায়: মাল্টিমিডিয়া ও গ্রাফিক্স",
           meta1: "অধ্যায় ৫", meta1Label: "পঞ্চম অধ্যায়", stimuli: STIMULI_ICT9_3, questions: QUESTIONS_ICT9_3, minutes: 25 },
         { label: "পরীক্ষা ৪", sub: "গ্রাফিক্স, ফটোশপ ও ডিজিটাল কনটেন্ট · পঞ্চম অধ্যায়: মাল্টিমিডিয়া ও গ্রাফিক্স",
-          meta1: "অধ্যায় ৫", meta1Label: "পঞ্চম অধ্যায়", stimuli: STIMULI_ICT9_4, questions: QUESTIONS_ICT9_4, minutes: 25 }
+          meta1: "অধ্যায় ৫", meta1Label: "পঞ্চম অধ্যায়", stimuli: STIMULI_ICT9_4, questions: QUESTIONS_ICT9_4, minutes: 25 },
+        DEMO_EXAM
       ];
 
       /* ================= ৭ম শ্রেণি — বাংলাদেশ ও বিশ্বপরিচয় — একাদশ অধ্যায়: বাংলাদেশ ও আন্তর্জাতিক সহযোগিতা ================= */
@@ -1736,6 +1801,60 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         return toBn((m < 10 ? "0" : "") + m) + ":" + toBn((s < 10 ? "0" : "") + s);
       }
 
+      /* ---------- Question media: image + table ----------
+         A question may carry these optional fields:
+           img    — image URL: relative path ("images/q1.png"), full URL, or data-URL
+           imgAlt — alt text for the image (optional)
+           table  — array of rows; first row is the header, e.g.
+                    [["সফটওয়্যার","কাজ"],["MS Word","লেখালেখি"],["MS Excel","হিসাব-নিকাশ"]]
+           oImg   — array parallel to o[]; image URL for one option (optional)
+         A stimulus may also carry img / imgAlt / table. */
+      function openImgOverlay(src, alt) {
+        var ov = el("imgOverlay"), im = el("imgOverlayImg");
+        if (!ov || !im) return;
+        im.src = src; im.alt = alt || "প্রশ্নের ছবি";
+        ov.classList.add("open");
+      }
+      function closeImgOverlay() { var ov = el("imgOverlay"); if (ov) ov.classList.remove("open"); }
+      function makeQImg(src, alt) {
+        var im = document.createElement("img");
+        im.className = "qimg"; im.src = src; im.alt = alt || "প্রশ্নের ছবি";
+        im.loading = "lazy";
+        im.addEventListener("click", function () { openImgOverlay(src, alt); });
+        return im;
+      }
+      function makeQTable(rows) {
+        if (!rows || !rows.length) return null;
+        var t = document.createElement("table");
+        t.className = "qtable";
+        var head = document.createElement("thead");
+        var body = document.createElement("tbody");
+        rows.forEach(function (row, ri) {
+          var tr = document.createElement("tr");
+          (row || []).forEach(function (cell) {
+            var c = document.createElement(ri === 0 ? "th" : "td");
+            c.textContent = (cell === null || cell === undefined) ? "" : String(cell);
+            tr.appendChild(c);
+          });
+          if (ri === 0) head.appendChild(tr); else body.appendChild(tr);
+        });
+        t.appendChild(head);
+        if (body.childNodes.length) t.appendChild(body);
+        return t;
+      }
+      function renderMedia(src, container) {
+        if (!container) return;
+        container.innerHTML = "";
+        if (!src) return;
+        if (src.img) container.appendChild(makeQImg(src.img, src.imgAlt));
+        var tb = makeQTable(src.table);
+        if (tb) container.appendChild(tb);
+      }
+      (function () {
+        var ov = document.getElementById("imgOverlay");
+        if (ov) ov.addEventListener("click", closeImgOverlay);
+      })();
+
       function renderQuestion() {
         var item = QUESTIONS[current];
         el("qNumLabel").textContent = "প্রশ্ন " + toBn(current + 1);
@@ -1744,17 +1863,20 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           var st = STIMULI[item.stim];
           el("stimulusLabel").textContent = st.label;
           el("stimulusText").textContent = st.text;
+          renderMedia(st, el("stimulusMedia"));
           el("stimulusBox").classList.remove("hidden");
         } else {
+          renderMedia(null, el("stimulusMedia"));
           el("stimulusBox").classList.add("hidden");
         }
         el("qText").textContent = item.q;
+        renderMedia(item, el("qMedia"));
         var box = el("optionsBox");
         box.innerHTML = "";
         item.o.forEach(function (optText, idx) {
           var b = document.createElement("button");
           b.type = "button";
-          b.className = "opt" + (answers[current] === idx ? " selected" : "");
+          b.className = "opt" + (answers[current] === idx ? " selected" : "") + ((item.oImg && item.oImg[idx]) ? " opt-has-img" : "");
           b.setAttribute("aria-pressed", answers[current] === idx ? "true" : "false");
           var lt = document.createElement("span");
           lt.className = "letter"; lt.textContent = LETTERS[idx];
@@ -1763,6 +1885,11 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           // letter circle already shows the letter; keep text without duplicate prefix
           tx.textContent = optText;
           b.appendChild(lt); b.appendChild(tx);
+          if (item.oImg && item.oImg[idx]) {
+            var oi = makeQImg(item.oImg[idx], "বিকল্পের ছবি");
+            oi.className = "qimg opt-img";
+            b.appendChild(oi);
+          }
           b.addEventListener("click", function () { selectOption(idx); });
           box.appendChild(b);
         });
@@ -1935,10 +2062,20 @@ create policy "Anyone can read exam results" on public.exam_results for select t
             stx.textContent = STIMULI[item.stim].text;
             st.appendChild(sl); st.appendChild(stx);
             card.appendChild(st);
+            if (STIMULI[item.stim]) {
+              var smed = document.createElement("div");
+              smed.className = "qmedia";
+              renderMedia(STIMULI[item.stim], smed);
+              card.appendChild(smed);
+            }
           }
           var rq = document.createElement("p");
           rq.className = "rq"; rq.textContent = item.q;
           card.appendChild(rq);
+          var rmed = document.createElement("div");
+          rmed.className = "qmedia";
+          renderMedia(item, rmed);
+          card.appendChild(rmed);
           var yours = document.createElement("p");
           yours.className = "rans" + (state === "bad" ? " yours-wrong" : "");
           var yt = document.createElement("span");
@@ -1947,6 +2084,11 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           yours.appendChild(document.createTextNode(
             (mine === null || mine === undefined) ? "উত্তর দেওয়া হয়নি" : LETTERS[mine] + ") " + item.o[mine]
           ));
+          if (mine !== null && mine !== undefined && item.oImg && item.oImg[mine]) {
+            var yim = makeQImg(item.oImg[mine], "বিকল্পের ছবি");
+            yim.className = "qimg opt-img";
+            yours.appendChild(yim);
+          }
           card.appendChild(yours);
           var corr = document.createElement("p");
           corr.className = "rans correct-line";
@@ -1954,6 +2096,11 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           ct.className = "tag"; ct.textContent = "সঠিক উত্তর: ";
           corr.appendChild(ct);
           corr.appendChild(document.createTextNode(LETTERS[item.a] + ") " + item.o[item.a]));
+          if (item.oImg && item.oImg[item.a]) {
+            var cim = makeQImg(item.oImg[item.a], "বিকল্পের ছবি");
+            cim.className = "qimg opt-img";
+            corr.appendChild(cim);
+          }
           card.appendChild(corr);
           if (item.e) {
             var ex = document.createElement("div");
@@ -2810,6 +2957,11 @@ create policy "Anyone can read exam results" on public.exam_results for select t
             row.appendChild(kb); row.appendChild(inp);
             card.appendChild(row);
           });
+          var im = document.createElement("input");
+          im.type = "text"; im.className = "qedit-o"; im.value = q.img || "";
+          im.placeholder = "ছবির লিংক (যদি থাকে, না থাকলে ফাঁকা রাখো)";
+          im.addEventListener("input", function () { q.img = im.value; });
+          card.appendChild(im);
           card.appendChild(hint);
           box.appendChild(card);
         });
@@ -2828,7 +2980,9 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         var qs = [];
         adminQuestions.forEach(function (q, i) {
           if (!q.q.replace(/\s+/g, "") || q.a === null) missing.push(i + 1);
-          qs.push({ q: q.q, o: q.o.slice(), a: q.a, e: "" });
+          var nq = { q: q.q, o: q.o.slice(), a: q.a, e: "" };
+          if (q.img && q.img.replace(/\s+/g, "")) nq.img = q.img;
+          qs.push(nq);
         });
         if (missing.length) {
           status.textContent = "এই প্রশ্নগুলোতে প্রশ্নের লেখা বা সঠিক উত্তর বাকি আছে: " + missing.map(toBn).join(", ");
