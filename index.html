@@ -710,6 +710,13 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           <button class="btn btn-block" id="btnCheckSb" type="button">সংযোগ পরীক্ষা করো</button>
           <p class="status-line" id="sbCheckStatus"></p>
 
+          <h3>সব ছাত্রছাত্রী (All Students)</h3>
+          <div class="notice-box">এই তালিকা শুধুমাত্র অ্যাডমিন (শিক্ষক) দেখতে পাবেন। যারা নাম দিয়ে পরীক্ষা দিয়েছে, তাদের নাম ও পরীক্ষার বিবরণ এখানে দেখা যাবে। কোনো ছাত্রের নামের উপর ট্যাপ করলে তার দেওয়া সব পরীক্ষার বিবরণ দেখা যাবে।</div>
+          <button class="btn btn-block" id="btnRefreshStudents" type="button">তালিকা আপডেট করো</button>
+          <p class="status-line" id="stuStatus"></p>
+          <div id="stuList" style="margin-top:12px;"></div>
+          <div id="stuDetail" class="hidden" style="margin-top:12px;"></div>
+
           <h3>পাসওয়ার্ড বদলান</h3>
           <div class="field">
             <label for="adNewPw">নতুন পাসওয়ার্ড</label>
@@ -2765,6 +2772,145 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         } catch (e) { done(null); }
       }
 
+      function fetchAllRemoteHistory(done) {
+        if (!supabaseEnabled()) { done(null); return; }
+        var q = SUPABASE_CONFIG.url + "/rest/v1/exam_results?select=*"
+          + "&order=created_at.desc&limit=1000";
+        try {
+          fetch(q, { headers: supabaseHeaders() }).then(function (res) {
+            return res.ok ? res.json() : null;
+          }).then(function (rows) {
+            done(rows ? rows.map(normalizeRemote) : null);
+          }).catch(function () { done(null); });
+        } catch (e) { done(null); }
+      }
+
+      /* ================= ALL STUDENTS (অ্যাডমিন-শুধু) =================
+         নাম দিয়ে পরীক্ষা দেওয়া সব ছাত্রের তালিকা: অনলাইন (Supabase) ও
+         এই ডিভাইসের ইতিহাস একত্র করে নাম অনুযায়ী সাজানো হয়। নামের উপর
+         ট্যাপ করলে ওই ছাত্রের সব পরীক্ষার বিবরণ দেখা যায়। */
+      function studentKey(name) {
+        return String(name || "").replace(/^\s+|\s+$/g, "").toLowerCase();
+      }
+      function groupAttemptsByStudent(all) {
+        var groups = {};
+        all.forEach(function (a) {
+          var dn = String(a.name || "").replace(/^\s+|\s+$/g, "");
+          if (!dn) return;
+          var k = dn.toLowerCase();
+          if (!groups[k]) groups[k] = { name: dn, attempts: [] };
+          groups[k].attempts.push(a);
+        });
+        var rows = [];
+        for (var k in groups) {
+          var g = groups[k];
+          var sum = 0, best = 0;
+          g.attempts.forEach(function (a) { sum += a.pct; if (a.pct > best) best = a.pct; });
+          var last = g.attempts.slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); })[0];
+          rows.push({ key: k, name: g.name, count: g.attempts.length,
+            avg: Math.round(sum / g.attempts.length), best: best, last: last });
+        }
+        rows.sort(function (a, b) {
+          if (b.count !== a.count) return b.count - a.count;
+          return new Date(b.last.date) - new Date(a.last.date);
+        });
+        return rows;
+      }
+      function renderAllStudents(remoteList) {
+        var all = mergeHistories(loadHistory(), remoteList || null);
+        var rows = groupAttemptsByStudent(all);
+        var list = el("stuList");
+        var detail = el("stuDetail");
+        detail.classList.add("hidden");
+        detail.innerHTML = "";
+        list.innerHTML = "";
+        if (!rows.length) {
+          var p = document.createElement("p");
+          p.className = "status-line";
+          p.textContent = "এখনো কোনো ছাত্র পরীক্ষা দেয়নি।";
+          list.appendChild(p);
+          return;
+        }
+        rows.forEach(function (r) {
+          var row = document.createElement("div");
+          row.className = "saved-row";
+          row.style.cursor = "pointer";
+          row.setAttribute("role", "button");
+          var info = document.createElement("div");
+          info.className = "saved-info";
+          var b = document.createElement("b"); b.textContent = r.name;
+          var s = document.createElement("span");
+          s.textContent = toBn(r.count) + "টি পরীক্ষা · গড় " + toBn(r.avg) + "% · সর্বোচ্চ " + toBn(r.best) + "% · শেষ: " + fmtDateBn(r.last.date);
+          info.appendChild(b); info.appendChild(s);
+          var badge = document.createElement("span");
+          badge.className = "pct-badge"; badge.textContent = toBn(r.avg) + "%";
+          row.appendChild(info); row.appendChild(badge);
+          row.addEventListener("click", function () { showStudentDetail(r.key, r.name); });
+          list.appendChild(row);
+        });
+      }
+      function showStudentDetail(key, displayName) {
+        var all = mergeHistories(loadHistory(), lastRemoteStudents);
+        var mine = [];
+        all.forEach(function (a) { if (studentKey(a.name) === key) mine.push(a); });
+        mine.sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+        var detail = el("stuDetail");
+        detail.innerHTML = "";
+        detail.classList.remove("hidden");
+        var back = document.createElement("button");
+        back.className = "btn btn-small"; back.type = "button";
+        back.textContent = "← সব ছাত্রছাত্রীর তালিকায় ফিরে যাও";
+        back.addEventListener("click", function () {
+          detail.classList.add("hidden");
+          detail.innerHTML = "";
+        });
+        detail.appendChild(back);
+        var head = document.createElement("h3");
+        head.style.marginTop = "12px";
+        head.textContent = displayName;
+        detail.appendChild(head);
+        var sum = 0, best = 0;
+        mine.forEach(function (a) { sum += a.pct; if (a.pct > best) best = a.pct; });
+        var summ = document.createElement("p");
+        summ.className = "status-line";
+        summ.textContent = "মোট " + toBn(mine.length) + "টি পরীক্ষা · গড় " + toBn(mine.length ? Math.round(sum / mine.length) : 0) + "% · সর্বোচ্চ " + toBn(best) + "%";
+        detail.appendChild(summ);
+        mine.forEach(function (a) {
+          var row = document.createElement("div");
+          row.className = "saved-row";
+          var info = document.createElement("div");
+          info.className = "saved-info";
+          var b = document.createElement("b");
+          b.textContent = (a.subject || "—") + " · " + (a.exam || "");
+          var s = document.createElement("span");
+          s.textContent = fmtDateBn(a.date) + ", " + fmtClockBn(a.date)
+            + (a.group ? " · " + a.group : "")
+            + " · সঠিক " + toBn(a.correct) + " / " + toBn(a.total);
+          info.appendChild(b); info.appendChild(s);
+          var badge = document.createElement("span");
+          badge.className = "pct-badge"; badge.textContent = toBn(a.pct) + "%";
+          row.appendChild(info); row.appendChild(badge);
+          detail.appendChild(row);
+        });
+        detail.scrollIntoView();
+      }
+      var lastRemoteStudents = null;
+      function refreshStudents() {
+        var st = el("stuStatus");
+        if (st) st.textContent = "অনলাইন থেকে ছাত্রদের তালিকা আনা হচ্ছে…";
+        renderAllStudents(null);
+        fetchAllRemoteHistory(function (remote) {
+          lastRemoteStudents = remote;
+          if (remote) {
+            if (st) st.textContent = "✓ অনলাইন থেকে আপডেট হয়েছে — মোট " + toBn(remote.length) + "টি ফলাফল সার্ভারে পাওয়া গেছে।";
+            renderAllStudents(remote);
+          } else {
+            if (st) st.textContent = "অনলাইন থেকে আনা যায়নি — এই ডিভাইসে সংরক্ষিত ফলাফল দেখানো হচ্ছে।";
+            renderAllStudents(null);
+          }
+        });
+      }
+
       var BN_MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
       function fmtDateBn(iso) {
         var d = new Date(iso);
@@ -3007,6 +3153,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
             el("adminPwErr").style.display = "none";
             showScreen("screen-admin");
             renderSavedList();
+            refreshStudents();
           });
           return;
         }
@@ -3017,6 +3164,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
             el("adminPwErr").style.display = "none";
             showScreen("screen-admin");
             renderSavedList();
+            refreshStudents();
           } else {
             el("adminPwErr").textContent = "পাসওয়ার্ড সঠিক নয় — আবার চেষ্টা করো।";
             el("adminPwErr").style.display = "block";
@@ -3024,6 +3172,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         });
       }
       el("btnAdminLogin").addEventListener("click", tryAdminLogin);
+      el("btnRefreshStudents").addEventListener("click", refreshStudents);
       el("adminPwInput").addEventListener("keydown", function (ev) { if (ev.key === "Enter") tryAdminLogin(); });
 
       el("btnCopySql").addEventListener("click", function () {
