@@ -11,7 +11,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
       :root {
-        --bg: #f4f6f3;
+        --bg: #eef3ee;
+        --bg-grad: linear-gradient(180deg, #e7f0e6 0%, #f4f6f3 220px);
         --surface: #ffffff;
         --surface-2: #eef2ec;
         --ink: #1c2420;
@@ -22,6 +23,7 @@
         --accent-strong: #0d4a2d;
         --accent-soft: #e2efe5;
         --accent-ink: #ffffff;
+        --accent-grad: linear-gradient(135deg, #1a7a4a, #0d4a2d);
         --gold: #b8860b;
         --gold-soft: #faf2dc;
         --danger: #b3261e;
@@ -33,11 +35,14 @@
         --warn: #8a5a00;
         --warn-soft: #faf2dc;
         --shadow: 0 10px 30px rgba(20, 50, 32, 0.10);
-        --radius: 14px;
+        --shadow-sm: 0 3px 12px rgba(20, 50, 32, 0.08);
+        --radius: 16px;
+        --tap: 52px;
       }
       @media (prefers-color-scheme: dark) {
         :root {
           --bg: #101613;
+          --bg-grad: linear-gradient(180deg, #14201a 0%, #101613 220px);
           --surface: #1a211d;
           --surface-2: #232c26;
           --ink: #eef3ee;
@@ -48,6 +53,7 @@
           --accent-strong: #7bd3a5;
           --accent-soft: #1e3328;
           --accent-ink: #0c1a12;
+          --accent-grad: linear-gradient(135deg, #2e9e68, #1c6b44);
           --gold: #e3b341;
           --gold-soft: #2e2716;
           --danger: #ff8a80;
@@ -59,6 +65,7 @@
           --warn: #e3b341;
           --warn-soft: #2e2716;
           --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+          --shadow-sm: 0 3px 12px rgba(0, 0, 0, 0.35);
         }
       }
       * { box-sizing: border-box; }
@@ -66,46 +73,57 @@
       body {
         margin: 0;
         font-family: "Noto Sans Bengali", system-ui, sans-serif;
-        background: var(--bg);
+        background: var(--bg-grad);
+        background-color: var(--bg);
         color: var(--ink);
         line-height: 1.65;
+        overflow-x: hidden;
       }
       button, input { font-family: inherit; }
-      button { cursor: pointer; }
-      .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 48px; }
+      button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+        outline: 3px solid var(--accent); outline-offset: 2px;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 0 14px calc(40px + env(safe-area-inset-bottom)); }
+      img { max-width: 100%; }
 
       /* ---------- Start screen ---------- */
       .start-card {
         background: var(--surface);
         border: 1px solid var(--line);
-        border-radius: 20px;
+        border-radius: 22px;
         box-shadow: var(--shadow);
-        padding: 28px 22px 26px;
-        margin-top: 28px;
+        padding: 0 20px 26px;
+        margin-top: 22px;
         text-align: center;
+        overflow: hidden;
+      }
+      .hero {
+        margin: 0 -20px 20px; padding: 26px 20px 20px;
+        background: var(--accent-grad); color: #fff;
       }
       .college {
-        font-size: 15px; font-weight: 600; color: var(--ink-soft);
-        margin: 0 0 6px;
+        font-size: 14.5px; font-weight: 600; color: rgba(255,255,255,.85);
+        margin: 0 0 6px; letter-spacing: .02em;
       }
       .exam-title {
-        font-size: 27px; line-height: 1.35; font-weight: 800;
-        margin: 0 0 4px; letter-spacing: -0.01em;
+        font-size: clamp(24px, 6.5vw, 30px); line-height: 1.35; font-weight: 800;
+        margin: 0 0 4px; letter-spacing: -0.01em; color: #fff;
       }
-      .exam-sub { font-size: 16px; font-weight: 600; color: var(--accent); margin: 0 0 18px; }
+      .exam-sub { font-size: 15.5px; font-weight: 600; color: rgba(255,255,255,.9); margin: 0; }
       .meta-grid {
         display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
         margin: 0 0 22px;
       }
       .meta-box {
         background: var(--surface-2); border: 1px solid var(--line);
-        border-radius: 12px; padding: 12px 6px;
+        border-radius: 14px; padding: 12px 6px;
       }
-      .meta-box b { display: block; font-size: clamp(16px, 5vw, 21px); line-height: 1.3; white-space: nowrap; }
+      .meta-box b { display: block; font-size: clamp(15px, 4.6vw, 20px); line-height: 1.3; }
       .meta-box span { font-size: 13px; color: var(--ink-soft); }
       .rules {
         text-align: left; background: var(--gold-soft);
-        border: 1px solid var(--line); border-radius: 12px;
+        border: 1px solid var(--line); border-radius: 14px;
         padding: 14px 16px; margin: 0 0 22px; font-size: 14.5px;
       }
       .rules p { margin: 0 0 6px; font-weight: 700; }
@@ -114,33 +132,38 @@
       .field { text-align: left; margin-bottom: 16px; }
       .field label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 7px; }
       .field input {
-        width: 100%; min-height: 52px; font-size: 17px;
-        padding: 12px 14px; border-radius: 12px;
+        width: 100%; min-height: 54px; font-size: 17px;
+        padding: 12px 14px; border-radius: 14px;
         border: 1.5px solid var(--line); background: var(--surface);
         color: var(--ink);
       }
       .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
       .field .err { color: var(--danger); font-size: 14px; margin-top: 6px; display: none; }
       .btn-start {
-        width: 100%; min-height: 54px; border: none; border-radius: 12px;
-        background: var(--accent); color: var(--accent-ink);
+        width: 100%; min-height: 56px; border: none; border-radius: 14px;
+        background: var(--accent-grad); color: #fff;
         font-size: 18px; font-weight: 800; padding: 12px;
+        box-shadow: var(--shadow-sm);
+        transition: transform .08s ease, opacity .15s ease;
       }
-      .btn-start:active { background: var(--accent-strong); }
+      .btn-start:active { transform: scale(.99); }
+      .btn-start:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 
-      /* ---------- Selectors (subject / exam) ---------- */
-      .select-group { text-align: left; margin-bottom: 16px; }
-      .select-group > .sg-label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 7px; }
+      /* ---------- Selectors (class / group / subject / exam) ---------- */
+      .select-group { text-align: left; margin-bottom: 18px; }
+      .select-group > .sg-label { display: block; font-weight: 800; font-size: 15.5px; margin-bottom: 9px; }
       .choice-list { display: grid; gap: 10px; }
       .choice {
-        display: flex; align-items: flex-start; gap: 12px; width: 100%;
-        text-align: left; padding: 13px 14px; min-height: 52px;
+        display: flex; align-items: center; gap: 12px; width: 100%;
+        text-align: left; padding: 13px 14px; min-height: 56px;
         background: var(--surface); border: 1.5px solid var(--line);
-        border-radius: 12px; color: var(--ink); font-size: 16px; line-height: 1.5;
+        border-radius: 14px; color: var(--ink); font-size: 16px; line-height: 1.5;
+        transition: border-color .12s ease, background .12s ease, transform .08s ease;
       }
+      .choice:active { transform: scale(.995); }
       .choice .radio {
-        flex: none; width: 22px; height: 22px; border-radius: 50%;
-        border: 2px solid var(--line); margin-top: 2px; position: relative;
+        flex: none; width: 24px; height: 24px; border-radius: 50%;
+        border: 2px solid var(--line); position: relative;
         background: var(--surface);
       }
       .choice.selected { border-color: var(--accent); background: var(--accent-soft); }
@@ -149,23 +172,64 @@
         content: ""; position: absolute; inset: 3px; border-radius: 50%;
         background: var(--accent);
       }
-      .choice .c-main { font-weight: 700; display: block; }
-      .choice .c-sub { font-size: 14px; color: var(--ink-soft); display: block; }
+      .choice .c-main { font-weight: 700; display: block; overflow-wrap: anywhere; }
+      .choice .c-sub { font-size: 13.5px; color: var(--ink-soft); display: block; overflow-wrap: anywhere; }
+      .choice .c-wrap { flex: 1; min-width: 0; }
+      /* Subject gradient cards */
+      .choice.subj-card {
+        border: none; color: #fff; min-height: 64px;
+        box-shadow: var(--shadow-sm);
+      }
+      .choice.subj-card .radio { border-color: rgba(255,255,255,.75); background: transparent; }
+      .choice.subj-card.selected { outline: 3px solid var(--ink); outline-offset: 2px; }
+      .choice.subj-card.selected .radio { border-color: #fff; }
+      .choice.subj-card.selected .radio::after { background: #fff; }
+      .choice.subj-card .c-sub { color: rgba(255,255,255,.88); }
+      .choice.subj-card.empty { filter: saturate(.35); opacity: .75; }
+      .subj-avatar {
+        flex: none; width: 40px; height: 40px; border-radius: 12px;
+        background: rgba(255,255,255,.22); display: grid; place-items: center;
+        font-size: 19px; font-weight: 800; color: #fff;
+      }
+      /* Exam cards + chips */
+      .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+      .chip {
+        font-size: 12.5px; font-weight: 700; border-radius: 999px;
+        padding: 2px 10px; background: var(--surface-2);
+        border: 1px solid var(--line); color: var(--ink-soft); white-space: nowrap;
+      }
+      .chip.best { background: var(--gold-soft); border-color: var(--gold); color: var(--warn); }
+      .choice.selected .chip { background: var(--surface); }
+      @media (min-width: 560px) {
+        .choice-list.subjects { grid-template-columns: 1fr 1fr; }
+        .choice-list.classes { grid-template-columns: 1fr 1fr; }
+      }
 
       /* ---------- Exam top bar ---------- */
       .topbar {
         position: sticky; top: 0; z-index: 20;
-        background: var(--surface); border-bottom: 1px solid var(--line);
-        margin: 0 -16px; padding: 10px 16px;
+        background: color-mix(in srgb, var(--surface) 92%, transparent);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line);
+        margin: 0 -14px; padding: 10px 14px 12px;
       }
       .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 760px; margin: 0 auto; }
-      .who { min-width: 0; }
-      .who .nm { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+      .btn-home-top {
+        flex: none; min-height: 44px; min-width: 44px; padding: 8px 12px;
+        border-radius: 12px; border: 1.5px solid var(--line);
+        background: var(--surface); color: var(--ink);
+        font-size: 14.5px; font-weight: 700;
+        display: inline-flex; align-items: center; gap: 5px;
+      }
+      .btn-home-top:active { background: var(--surface-2); }
+      .who { min-width: 0; flex: 1; }
+      .who .exam-top-title { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .who .nm { font-weight: 600; font-size: 13.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .who .pr { font-size: 13px; color: var(--ink-soft); }
       .timer {
         flex: none; display: flex; align-items: center; gap: 7px;
         background: var(--surface-2); border: 1.5px solid var(--line);
-        border-radius: 999px; padding: 6px 14px;
+        border-radius: 999px; padding: 7px 14px; min-height: 44px;
         font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums;
       }
       .timer svg { width: 19px; height: 19px; flex: none; }
@@ -175,25 +239,29 @@
       }
       @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
       @media (prefers-reduced-motion: reduce) { .timer.low { animation: none; } }
-      .progress-track { height: 6px; background: var(--surface-2); border-radius: 99px; margin-top: 9px; overflow: hidden; max-width: 760px; margin-left: auto; margin-right: auto; }
-      .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s ease; width: 0%; }
+      .progress-track { height: 9px; background: var(--surface-2); border-radius: 99px; margin-top: 10px; overflow: hidden; max-width: 760px; margin-left: auto; margin-right: auto; }
+      .progress-fill { height: 100%; background: var(--accent-grad); border-radius: 99px; transition: width .3s ease; width: 0%; }
 
       /* ---------- Question card ---------- */
       .qcard {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: var(--radius); box-shadow: var(--shadow);
-        padding: 20px 18px; margin-top: 18px;
+        padding: 20px 18px; margin-top: 16px;
       }
+      .qcard.q-anim { animation: qin .22s ease; }
+      @keyframes qin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .qcard.q-anim { animation: none; } }
       .qhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
       .qnum {
-        background: var(--accent); color: var(--accent-ink);
-        font-weight: 800; font-size: 15px; border-radius: 999px; padding: 4px 14px;
+        background: var(--accent-grad); color: #fff;
+        font-weight: 800; font-size: 15px; border-radius: 999px; padding: 5px 16px;
       }
-      .qcount { font-size: 13.5px; color: var(--ink-faint); font-weight: 600; }
+      .qcount { font-size: 13.5px; color: var(--ink-faint); font-weight: 700; }
       .stimulus {
         background: var(--gold-soft); border: 1px solid var(--line);
-        border-radius: 10px; padding: 13px 15px; margin-bottom: 16px;
-        font-size: 15.5px;
+        border-left: 4px solid var(--gold);
+        border-radius: 12px; padding: 13px 15px; margin-bottom: 16px;
+        font-size: 15.5px; overflow-wrap: anywhere;
       }
       .stimulus .st-label { display: block; font-weight: 800; font-size: 13.5px; color: var(--warn); margin-bottom: 4px; }
       /* ---------- Question media: image + table ---------- */
@@ -203,7 +271,8 @@
         border: 1px solid var(--line); border-radius: 12px;
         margin: 0 0 14px; cursor: zoom-in; background: var(--surface-2);
       }
-      .qtable { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 14.5px; line-height: 1.6; }
+      .qtable-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 14px; border-radius: 10px; }
+      .qtable { width: 100%; min-width: 280px; border-collapse: collapse; font-size: 14.5px; line-height: 1.6; }
       .qtable th, .qtable td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
       .qtable th { background: var(--accent-soft); font-weight: 800; }
       .qtable td { background: var(--surface); }
@@ -217,69 +286,99 @@
       .img-overlay.open { display: flex; }
       .img-overlay img { max-width: 100%; max-height: 85vh; border-radius: 12px; background: #fff; }
       .img-overlay-hint { color: #fff; font-size: 14px; }
-      .qtext { font-size: 17.5px; font-weight: 600; line-height: 1.75; white-space: pre-line; margin: 0 0 18px; }
-      .options { display: grid; gap: 10px; }
+      .qtext { font-size: 18px; font-weight: 600; line-height: 1.75; white-space: pre-line; margin: 0 0 18px; overflow-wrap: anywhere; }
+      .options { display: grid; gap: 11px; }
       .opt {
-        display: flex; align-items: flex-start; gap: 12px; width: 100%;
-        text-align: left; min-height: 52px; padding: 12px 14px;
+        display: flex; align-items: center; gap: 13px; width: 100%;
+        text-align: left; min-height: 58px; padding: 13px 15px;
         background: var(--surface); border: 1.5px solid var(--line);
-        border-radius: 12px; font-size: 16.5px; color: var(--ink); line-height: 1.55;
+        border-radius: 14px; font-size: 16.5px; color: var(--ink); line-height: 1.55;
+        transition: border-color .12s ease, background .12s ease, transform .08s ease;
       }
+      .opt:active { transform: scale(.995); }
       .opt .letter {
-        flex: none; width: 30px; height: 30px; border-radius: 50%;
+        flex: none; width: 34px; height: 34px; border-radius: 50%;
         border: 1.5px solid var(--line); display: grid; place-items: center;
-        font-weight: 800; font-size: 15px; background: var(--surface-2); margin-top: 1px;
+        font-weight: 800; font-size: 16px; background: var(--surface-2);
       }
-      .opt.selected { border-color: var(--accent); background: var(--accent-soft); }
+      .opt .opt-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .opt .opt-check { flex: none; width: 24px; height: 24px; display: none; color: var(--accent); }
+      .opt.selected { border-color: var(--accent); border-width: 2px; background: var(--accent-soft); padding: 12.5px 14.5px; }
       .opt.selected .letter { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-      .nav-row { display: flex; gap: 10px; margin-top: 18px; }
+      .opt.selected .opt-check { display: block; }
+      /* Sticky bottom action bar */
+      .bottom-bar {
+        position: sticky; bottom: 0; z-index: 20;
+        margin: 16px -14px 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        border-top: 1px solid var(--line);
+      }
+      .bottom-bar-inner { max-width: 760px; margin: 0 auto; }
+      .nav-row { display: flex; gap: 10px; }
       .btn {
-        min-height: 50px; border-radius: 12px; font-size: 16px; font-weight: 700;
+        min-height: 52px; border-radius: 14px; font-size: 16px; font-weight: 700;
         padding: 10px 16px; border: 1.5px solid var(--line);
         background: var(--surface); color: var(--ink);
+        transition: transform .08s ease, opacity .15s ease;
       }
+      .btn:active { transform: scale(.99); }
       .btn:disabled { opacity: .4; cursor: not-allowed; }
-      .btn-prev, .btn-next { flex: 1; }
-      .btn-next { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn-prev { flex: 1; }
+      .btn-next { flex: 1.4; background: var(--accent-grad); border: none; color: #fff; box-shadow: var(--shadow-sm); }
       .btn-submit {
-        width: 100%; margin-top: 12px; background: var(--gold-soft);
-        border-color: var(--gold); color: var(--ink);
+        width: 100%; margin-top: 10px; background: var(--gold-soft);
+        border-color: var(--gold); color: var(--ink); font-weight: 800;
       }
 
-      /* ---------- Palette ---------- */
+      /* ---------- Palette / dots navigator ---------- */
       .palette {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: var(--radius); padding: 16px; margin-top: 16px;
       }
       .palette h3 { margin: 0 0 4px; font-size: 15.5px; }
       .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--ink-soft); margin-bottom: 12px; }
-      .legend i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; margin-right: 5px; vertical-align: -1px; border: 1.5px solid var(--line); }
+      .legend i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1.5px solid var(--line); }
       .legend .lg-done { background: var(--accent); border-color: var(--accent); }
-      .legend .lg-cur { background: var(--gold); border-color: var(--gold); }
+      .legend .lg-cur { background: var(--surface); border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
       .legend .lg-todo { background: var(--surface-2); }
-      .pgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+      .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; }
       .pbtn {
-        min-height: 44px; border-radius: 10px; border: 1.5px solid var(--line);
-        background: var(--surface-2); color: var(--ink); font-size: 15.5px; font-weight: 700;
-        padding: 4px 0;
+        min-height: 46px; aspect-ratio: 1; border-radius: 50%;
+        border: 1.5px solid var(--line);
+        background: var(--surface-2); color: var(--ink); font-size: 15px; font-weight: 700;
+        padding: 0; display: grid; place-items: center;
+        transition: background .12s ease, transform .08s ease;
       }
+      .pbtn:active { transform: scale(.95); }
       .pbtn.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-      .pbtn.current { outline: 3px solid var(--gold); outline-offset: 1px; }
+      .pbtn.current { outline: 3px solid var(--gold); outline-offset: 2px; }
 
       /* ---------- Result ---------- */
       .score-card {
         background: var(--surface); border: 1px solid var(--line);
-        border-radius: 20px; box-shadow: var(--shadow);
+        border-radius: 22px; box-shadow: var(--shadow);
         padding: 26px 20px; margin-top: 24px; text-align: center;
       }
       .score-card .sname { font-size: 16px; color: var(--ink-soft); margin: 0; }
       .score-card .sname b { color: var(--ink); font-size: 18px; }
-      .big-score { font-size: 56px; font-weight: 800; line-height: 1.15; margin: 8px 0 0; }
-      .big-score small { font-size: 24px; color: var(--ink-faint); font-weight: 600; }
-      .pct { font-size: 19px; font-weight: 700; color: var(--accent); margin: 2px 0 16px; }
-      .verdict { font-size: 16.5px; font-weight: 700; margin: 0 0 18px; }
+      .score-ring-wrap { position: relative; width: 168px; height: 168px; margin: 16px auto 6px; }
+      .score-ring-wrap svg { width: 168px; height: 168px; transform: rotate(-90deg); }
+      .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 13; }
+      .ring-fg { fill: none; stroke: var(--accent); stroke-width: 13; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+      .ring-fg.mid { stroke: var(--gold); }
+      .ring-fg.low { stroke: var(--danger); }
+      @media (prefers-reduced-motion: reduce) { .ring-fg { transition: none; } }
+      .ring-center {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 0;
+      }
+      .big-score { font-size: 44px; font-weight: 800; line-height: 1.1; margin: 0; }
+      .big-score small { font-size: 20px; color: var(--ink-faint); font-weight: 600; }
+      .pct { font-size: 16px; font-weight: 800; color: var(--accent); margin: 2px 0 0; }
+      .verdict { font-size: 16.5px; font-weight: 700; margin: 10px 0 18px; }
       .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-      .stat-box { border-radius: 12px; padding: 11px 4px; border: 1px solid var(--line); }
+      .stat-box { border-radius: 14px; padding: 11px 4px; border: 1px solid var(--line); }
       .stat-box b { display: block; font-size: 22px; line-height: 1.3; }
       .stat-box span { font-size: 13px; color: var(--ink-soft); }
       .stat-ok { background: var(--correct-soft); }
@@ -291,40 +390,41 @@
       .rcard {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+        border-left: 5px solid var(--ink-faint);
       }
-      .rcard.ok { border-top: 4px solid var(--correct); }
-      .rcard.bad { border-top: 4px solid var(--wrong); }
-      .rcard.none { border-top: 4px solid var(--ink-faint); }
+      .rcard.ok { border-left-color: var(--correct); }
+      .rcard.bad { border-left-color: var(--wrong); }
+      .rcard.none { border-left-color: var(--ink-faint); }
       .rhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
       .rnum { font-weight: 800; font-size: 15px; }
-      .badge { font-size: 13px; font-weight: 800; border-radius: 999px; padding: 3px 12px; }
+      .badge { font-size: 13px; font-weight: 800; border-radius: 999px; padding: 3px 12px; white-space: nowrap; }
       .badge.ok { background: var(--correct-soft); color: var(--correct); }
       .badge.bad { background: var(--wrong-soft); color: var(--wrong); }
       .badge.none { background: var(--surface-2); color: var(--ink-soft); }
-      .rq { font-size: 16px; font-weight: 600; white-space: pre-line; line-height: 1.7; margin: 0 0 10px; }
-      .rans { font-size: 15px; margin: 5px 0; }
+      .rq { font-size: 16px; font-weight: 600; white-space: pre-line; line-height: 1.7; margin: 0 0 10px; overflow-wrap: anywhere; }
+      .rans { font-size: 15px; margin: 5px 0; overflow-wrap: anywhere; }
       .rans .tag { font-weight: 700; color: var(--ink-soft); }
       .rans.yours-wrong { color: var(--wrong); }
       .rans.correct-line { color: var(--correct); font-weight: 600; }
       .rexpl {
         background: var(--surface-2); border-radius: 10px;
-        padding: 10px 13px; font-size: 14.5px; margin-top: 10px;
+        padding: 10px 13px; font-size: 14.5px; margin-top: 10px; overflow-wrap: anywhere;
       }
       .rexpl b { color: var(--accent); }
       .btn-retake {
-        width: 100%; min-height: 52px; margin-top: 8px;
-        background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
-        font-size: 17px;
+        width: 100%; min-height: 54px; margin-top: 8px;
+        background: var(--accent-grad); border: none; color: #fff;
+        font-size: 17px; font-weight: 800; box-shadow: var(--shadow-sm);
       }
 
       /* ---------- Group / subject flow + admin ---------- */
-      .btn-start:disabled { opacity: .45; cursor: not-allowed; }
       .chosen-row {
         display: flex; align-items: center; justify-content: space-between; gap: 10px;
         background: var(--accent-soft); border: 1.5px solid var(--accent);
-        border-radius: 12px; padding: 10px 14px; font-size: 16px; text-align: left;
+        border-radius: 14px; padding: 10px 14px; font-size: 16px; text-align: left;
+        min-height: 56px;
       }
-      .btn-small { min-height: 40px; padding: 6px 14px; font-size: 14.5px; border-radius: 10px; flex: none; }
+      .btn-small { min-height: 44px; padding: 6px 14px; font-size: 14.5px; border-radius: 10px; flex: none; }
       .btn-block { width: 100%; margin-top: 10px; }
       .notice-box {
         background: var(--warn-soft); border: 1px solid var(--gold); border-radius: 12px;
@@ -333,7 +433,7 @@
       .admin-link-row { margin: 14px 0 0; text-align: center; }
       .admin-link {
         background: none; border: none; color: var(--ink-faint);
-        font-size: 14px; text-decoration: underline; padding: 8px 12px;
+        font-size: 14px; text-decoration: underline; padding: 10px 14px; min-height: 44px;
       }
       .field select, .field textarea {
         width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 12px;
@@ -394,7 +494,6 @@
 
       /* ---------- History (আগের পরীক্ষা) ---------- */
       .btn-history { width: 100%; margin-top: 10px; }
-      .btn-exam-back { margin-top: 12px; }
       .hist-card {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: 20px; box-shadow: var(--shadow);
@@ -405,9 +504,9 @@
       .hist-who { color: var(--ink-soft); margin: 0 0 16px; font-size: 15px; }
       .chart-box {
         background: var(--surface-2); border: 1px solid var(--line);
-        border-radius: 12px; padding: 12px 10px 4px;
+        border-radius: 12px; padding: 12px 10px 4px; overflow-x: auto;
       }
-      .chart-box svg { display: block; width: 100%; height: auto; }
+      .chart-box svg { display: block; width: 100%; height: auto; min-width: 260px; }
       .pct-badge {
         flex: none; font-weight: 800; font-size: 16px; color: var(--accent);
         background: var(--accent-soft); border-radius: 999px; padding: 4px 12px;
@@ -421,22 +520,30 @@
       .sync-note.wait { background: var(--surface-2); color: var(--ink-soft); }
       .sync-note.fail { background: var(--warn-soft); color: var(--warn); }
 
-      /* ---------- Modal ---------- */
+      /* ---------- Modal (bottom sheet on mobile) ---------- */
       .overlay {
         position: fixed; inset: 0; background: rgba(10, 18, 13, .55);
-        display: none; align-items: center; justify-content: center;
-        padding: 18px; z-index: 50;
+        display: none; align-items: flex-end; justify-content: center;
+        padding: 0; z-index: 50;
       }
       .overlay.open { display: flex; }
       .modal {
-        background: var(--surface); border-radius: 16px; padding: 22px 20px;
-        max-width: 420px; width: 100%; box-shadow: var(--shadow);
+        background: var(--surface); border-radius: 20px 20px 0 0;
+        padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+        max-width: 460px; width: 100%; box-shadow: var(--shadow);
+        animation: sheetin .2s ease;
+      }
+      @keyframes sheetin { from { transform: translateY(14px); opacity: .6; } to { transform: none; opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .modal { animation: none; } }
+      @media (min-width: 560px) {
+        .overlay { align-items: center; padding: 18px; }
+        .modal { border-radius: 20px; }
       }
       .modal h3 { margin: 0 0 8px; font-size: 19px; }
       .modal p { margin: 0 0 18px; font-size: 15.5px; color: var(--ink-soft); }
       .modal .mrow { display: flex; gap: 10px; }
       .modal .mrow .btn { flex: 1; }
-      .modal .btn-go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .modal .btn-go { background: var(--accent-grad); border: none; color: #fff; }
       .hidden { display: none !important; }
     </style>
   </head>
@@ -446,9 +553,11 @@
       <!-- ============ START ============ -->
       <section id="screen-start">
         <div class="start-card">
-          <p class="college">Mostafizur Rahman Private Exam</p>
-          <h1 class="exam-title" id="startTitle">বহুনির্বাচনি পরীক্ষা</h1>
-          <p class="exam-sub" id="startSub">আগে শ্রেণি, তারপর বিষয় ও পরীক্ষা বেছে নাও</p>
+          <div class="hero">
+            <p class="college">Mostafizur Rahman Private Exam</p>
+            <h1 class="exam-title" id="startTitle">বহুনির্বাচনি পরীক্ষা</h1>
+            <p class="exam-sub" id="startSub">আগে শ্রেণি, তারপর বিষয় ও পরীক্ষা বেছে নাও</p>
+          </div>
           <div class="meta-grid">
             <div class="meta-box"><b id="metaBox1">—</b><span id="metaBox1Label">বিষয়</span></div>
             <div class="meta-box"><b id="metaMarks">৩০</b><span>পূর্ণমান</span></div>
@@ -456,7 +565,7 @@
           </div>
           <div class="select-group" id="classGroup">
             <span class="sg-label" id="classLabel">শ্রেণি নির্বাচন করো</span>
-            <div class="choice-list" id="classList" role="radiogroup" aria-labelledby="classLabel"></div>
+            <div class="choice-list classes" id="classList" role="radiogroup" aria-labelledby="classLabel"></div>
             <div class="chosen-row hidden" id="classChosenRow">
               <span>শ্রেণি: <b id="chosenClassName"></b></span>
               <button type="button" class="btn btn-small" id="btnChangeClass">ক্লাস বদলান</button>
@@ -472,7 +581,7 @@
           </div>
           <div class="select-group hidden" id="subjectGroup">
             <span class="sg-label" id="subjectLabel">বিষয় নির্বাচন করো</span>
-            <div class="choice-list" id="subjectList" role="radiogroup" aria-labelledby="subjectLabel"></div>
+            <div class="choice-list subjects" id="subjectList" role="radiogroup" aria-labelledby="subjectLabel"></div>
           </div>
           <div class="select-group hidden" id="examGroup">
             <span class="sg-label" id="examLabel">পরীক্ষা নির্বাচন করো</span>
@@ -503,7 +612,9 @@
       <section id="screen-exam" class="hidden">
         <div class="topbar">
           <div class="topbar-row">
+            <button class="btn-home-top" id="btnExamBack" type="button" aria-label="হোমে ফিরে যাও">⌂ হোম</button>
             <div class="who">
+              <div class="exam-top-title" id="examTopTitle"></div>
               <div class="nm" id="whoName"></div>
               <div class="pr" id="whoProgress"></div>
             </div>
@@ -514,8 +625,6 @@
           </div>
           <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
         </div>
-
-        <button class="btn btn-small btn-exam-back" id="btnExamBack" type="button">← হোমে ফিরে যাও</button>
 
         <div class="qcard">
           <div class="qhead">
@@ -530,11 +639,6 @@
           <p class="qtext" id="qText"></p>
           <div class="qmedia" id="qMedia"></div>
           <div class="options" id="optionsBox"></div>
-          <div class="nav-row">
-            <button class="btn btn-prev" id="btnPrev" type="button">← আগের প্রশ্ন</button>
-            <button class="btn btn-next" id="btnNext" type="button">পরের প্রশ্ন →</button>
-          </div>
-          <button class="btn btn-submit" id="btnSubmit" type="button">উত্তরপত্র জমা দাও</button>
         </div>
 
         <div class="palette">
@@ -546,6 +650,14 @@
           </div>
           <div class="pgrid" id="paletteGrid"></div>
         </div>
+
+          <div class="bottom-bar"><div class="bottom-bar-inner">
+            <div class="nav-row">
+              <button class="btn btn-prev" id="btnPrev" type="button">← আগের প্রশ্ন</button>
+              <button class="btn btn-next" id="btnNext" type="button">পরের প্রশ্ন →</button>
+            </div>
+            <button class="btn btn-submit" id="btnSubmit" type="button">উত্তরপত্র জমা দাও</button>
+          </div></div>
       </section>
 
       <!-- ============ RESULT ============ -->
@@ -553,8 +665,16 @@
         <div class="score-card">
           <p class="sname">পরীক্ষার্থী: <b id="resName"></b></p>
           <p class="sname" id="resExamLine"></p>
-          <div class="big-score"><span id="resScore"></span><small> / <span id="resTotal">৩০</span></small></div>
-          <p class="pct" id="resPct"></p>
+          <div class="score-ring-wrap" role="img" aria-label="প্রাপ্ত নম্বর">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"></circle>
+            </svg>
+            <div class="ring-center">
+              <div class="big-score"><span id="resScore"></span><small> / <span id="resTotal">৩০</span></small></div>
+              <p class="pct" id="resPct"></p>
+            </div>
+          </div>
           <p class="verdict" id="resVerdict"></p>
           <div class="stat-row">
             <div class="stat-box stat-ok"><b id="resOk"></b><span>সঠিক</span></div>
@@ -2441,7 +2561,12 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         if (!src) return;
         if (src.img) container.appendChild(makeQImg(src.img, src.imgAlt));
         var tb = makeQTable(src.table);
-        if (tb) container.appendChild(tb);
+        if (tb) {
+          var tw = document.createElement("div");
+          tw.className = "qtable-wrap";
+          tw.appendChild(tb);
+          container.appendChild(tw);
+        }
       }
       (function () {
         var ov = document.getElementById("imgOverlay");
@@ -2474,10 +2599,22 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           var lt = document.createElement("span");
           lt.className = "letter"; lt.textContent = LETTERS[idx];
           var tx = document.createElement("span");
-          tx.textContent = LETTERS[idx] + ") " + optText;
-          // letter circle already shows the letter; keep text without duplicate prefix
+          tx.className = "opt-text";
           tx.textContent = optText;
           b.appendChild(lt); b.appendChild(tx);
+          var ck = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          ck.setAttribute("class", "opt-check");
+          ck.setAttribute("viewBox", "0 0 24 24");
+          ck.setAttribute("fill", "none");
+          ck.setAttribute("stroke", "currentColor");
+          ck.setAttribute("stroke-width", "3");
+          ck.setAttribute("stroke-linecap", "round");
+          ck.setAttribute("stroke-linejoin", "round");
+          ck.setAttribute("aria-hidden", "true");
+          var ckp = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          ckp.setAttribute("d", "M4 12.5l5 5L20 6.5");
+          ck.appendChild(ckp);
+          b.appendChild(ck);
           if (item.oImg && item.oImg[idx]) {
             var oi = makeQImg(item.oImg[idx], "বিকল্পের ছবি");
             oi.className = "qimg opt-img";
@@ -2488,6 +2625,8 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         });
         el("btnPrev").disabled = current === 0;
         el("btnNext").disabled = current === TOTAL - 1;
+        var qc = document.querySelector(".qcard");
+        if (qc) { qc.classList.remove("q-anim"); void qc.offsetWidth; qc.classList.add("q-anim"); }
         updateTop();
         renderPalette();
       }
@@ -2553,7 +2692,8 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         answers = [];
         for (var i = 0; i < TOTAL; i++) answers.push(null);
         current = 0; remaining = DURATION; submitted = false;
-        el("whoName").textContent = studentName + " · " + ex.label;
+        el("whoName").textContent = studentName;
+        el("examTopTitle").textContent = ex.label + (examSubject ? " · " + examSubject : "");
         el("timerText").textContent = fmtTime(remaining);
         el("timerBox").classList.remove("low");
         el("screen-start").classList.add("hidden");
@@ -2567,6 +2707,8 @@ create policy "Anyone can read exam results" on public.exam_results for select t
 
       function requestSubmit() {
         overlayAction = "submit";
+        el("btnConfirmSubmit").textContent = "জমা দাও";
+        el("btnCancelSubmit").textContent = "ফিরে যাও";
         var left = TOTAL - answeredCount();
         if (left > 0) {
           el("modalTitle").textContent = "জমা দিতে চাও?";
@@ -2618,6 +2760,16 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         el("resScore").textContent = toBn(ok);
         el("resTotal").textContent = toBn(TOTAL);
         el("resPct").textContent = "শতকরা " + toBn(pct) + "% নম্বর";
+        var ring = el("ringFg");
+        if (ring) {
+          ring.setAttribute("class", "ring-fg" + (pct >= 60 ? "" : (pct >= 40 ? " mid" : " low")));
+          ring.style.strokeDashoffset = "326.7";
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              ring.style.strokeDashoffset = String(326.7 * (1 - pct / 100));
+            });
+          });
+        }
         var verdict;
         if (pct >= 80) verdict = "চমৎকার! খুব ভালো প্রস্তুতি।";
         else if (pct >= 60) verdict = "ভালো হয়েছে — আরেকটু অনুশীলন করলেই আরও ভালো হবে।";
@@ -2790,19 +2942,36 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         return list;
       }
 
-      function makeChoice(main, sub, selected, onClick) {
+      function makeChoice(main, sub, selected, onClick, extra) {
+        extra = extra || {};
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "choice" + (selected ? " selected" : "");
+        b.className = "choice" + (selected ? " selected" : "") + (extra.cls ? " " + extra.cls : "");
+        if (extra.bg) b.style.background = extra.bg;
         b.setAttribute("role", "radio");
         b.setAttribute("aria-checked", selected ? "true" : "false");
+        if (extra.avatar) {
+          var av = document.createElement("span"); av.className = "subj-avatar"; av.textContent = extra.avatar;
+          b.appendChild(av);
+        }
         var r = document.createElement("span"); r.className = "radio";
         var wrap = document.createElement("span");
+        wrap.className = "c-wrap";
         var m = document.createElement("span"); m.className = "c-main"; m.textContent = main;
         wrap.appendChild(m);
         if (sub) {
           var s = document.createElement("span"); s.className = "c-sub"; s.textContent = sub;
           wrap.appendChild(s);
+        }
+        if (extra.chips && extra.chips.length) {
+          var cr = document.createElement("span"); cr.className = "chip-row";
+          extra.chips.forEach(function (ch) {
+            var c = document.createElement("span");
+            c.className = "chip" + (ch.best ? " best" : "");
+            c.textContent = ch.text;
+            cr.appendChild(c);
+          });
+          wrap.appendChild(cr);
         }
         b.appendChild(r); b.appendChild(wrap);
         b.addEventListener("click", onClick);
@@ -2903,6 +3072,52 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         updateStartMeta();
       }
 
+      var SUBJECT_GRADIENTS = {
+        "ভূগোল ও পরিবেশ": "linear-gradient(135deg,#0d9488,#065f46)",
+        "বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা": "linear-gradient(135deg,#d97706,#92400e)",
+        "ইতিহাস": "linear-gradient(135deg,#d97706,#92400e)",
+        "তথ্য ও যোগাযোগ প্রযুক্তি": "linear-gradient(135deg,#7c3aed,#4c1d95)",
+        "ফিন্যান্স ও ব্যাংকিং": "linear-gradient(135deg,#059669,#064e3b)",
+        "গণিত": "linear-gradient(135deg,#4f46e5,#312e81)",
+        "উচ্চতর গণিত": "linear-gradient(135deg,#4338ca,#1e1b4b)",
+        "বাংলা ১ম পত্র": "linear-gradient(135deg,#e11d48,#881337)",
+        "বাংলা ২য় পত্র": "linear-gradient(135deg,#db2777,#831843)",
+        "বাংলা": "linear-gradient(135deg,#e11d48,#881337)",
+        "English 1st Paper": "linear-gradient(135deg,#0284c7,#0c4a6e)",
+        "English 2nd Paper": "linear-gradient(135deg,#0891b2,#164e63)",
+        "English": "linear-gradient(135deg,#0284c7,#0c4a6e)",
+        "বিজ্ঞান": "linear-gradient(135deg,#0891b2,#155e75)",
+        "পদার্থবিজ্ঞান": "linear-gradient(135deg,#2563eb,#1e3a8a)",
+        "রসায়ন": "linear-gradient(135deg,#9333ea,#581c87)",
+        "জীববিজ্ঞান": "linear-gradient(135deg,#16a34a,#14532d)",
+        "বাংলাদেশ ও বিশ্বপরিচয়": "linear-gradient(135deg,#ea580c,#7c2d12)",
+        "অর্থনীতি": "linear-gradient(135deg,#a16207,#713f12)",
+        "হিসাববিজ্ঞান": "linear-gradient(135deg,#475569,#1e293b)",
+        "ব্যবসায় উদ্যোগ": "linear-gradient(135deg,#0f766e,#134e4a)",
+        "পৌরনীতি ও নাগরিকতা": "linear-gradient(135deg,#b45309,#78350f)",
+        "ইসলাম ও নৈতিক শিক্ষা": "linear-gradient(135deg,#15803d,#052e16)",
+        "হিন্দুধর্ম ও নৈতিক শিক্ষা": "linear-gradient(135deg,#c2410c,#7c2d12)",
+        "কৃষি শিক্ষা": "linear-gradient(135deg,#65a30d,#365314)",
+        "গার্হস্থ্য বিজ্ঞান": "linear-gradient(135deg,#db2777,#500724)"
+      };
+      function subjectGradient(s) {
+        return SUBJECT_GRADIENTS[s] || "linear-gradient(135deg,#1a7a4a,#0d4a2d)";
+      }
+      function bestScorePct(subject, examLabel) {
+        var nm = el("studentName") ? el("studentName").value.replace(/^\s+|\s+$/g, "") : "";
+        if (!nm) return null;
+        var hist = loadHistory();
+        var best = null;
+        for (var i = 0; i < hist.length; i++) {
+          var h = hist[i];
+          if ((h.name || "").replace(/^\s+|\s+$/g, "") === nm && h.subject === subject && h.exam === examLabel) {
+            var p = Number(h.pct);
+            if (!isNaN(p) && (best === null || p > best)) best = p;
+          }
+        }
+        return best;
+      }
+
       function renderSubjects() {
         var list = el("subjectList");
         list.innerHTML = "";
@@ -2915,7 +3130,11 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         }
         subs.forEach(function (s) {
           var n = examsForSubject(s).length;
-          list.appendChild(makeChoice(s, n ? toBn(n) + "টি পরীক্ষা আছে" : "এখনো পরীক্ষা নেই", s === selectedSubject, function () { selectSubject(s); }));
+          list.appendChild(makeChoice(s, n ? toBn(n) + "টি পরীক্ষা আছে" : "এখনো পরীক্ষা নেই", s === selectedSubject, function () { selectSubject(s); }, {
+            cls: "subj-card" + (n ? "" : " empty"),
+            bg: subjectGradient(s),
+            avatar: s.charAt(0)
+          }));
         });
       }
 
@@ -2935,7 +3154,13 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         list.innerHTML = "";
         activeExams.forEach(function (ex, i) {
           var sub = ex.sub + (ex.tag ? " · " + ex.tag : "");
-          list.appendChild(makeChoice(ex.label, sub, i === selectedExam, function () { selectExam(i); }));
+          var chips = [
+            { text: toBn(ex.questions.length) + "টি প্রশ্ন" },
+            { text: toBn(ex.minutes || 30) + " মিনিট" }
+          ];
+          var best = bestScorePct(selectedSubject, ex.label);
+          if (best !== null) chips.push({ text: "সেরা: " + toBn(Math.round(best)) + "%", best: true });
+          list.appendChild(makeChoice(ex.label, sub, i === selectedExam, function () { selectExam(i); }, { chips: chips }));
         });
         el("noExamBox").classList.toggle("hidden", activeExams.length > 0);
         el("examList").classList.toggle("hidden", activeExams.length === 0);
@@ -3813,6 +4038,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
       el("studentName").addEventListener("input", function () {
         el("btnHistoryOpen").disabled = !this.value.replace(/^\s+|\s+$/g, "");
         if (this.value.replace(/^\s+|\s+$/g, "")) el("nameErr").style.display = "none";
+        if (activeExams.length) renderExams();
       });
       el("btnHistoryOpen").addEventListener("click", function () {
         var name = el("studentName").value.replace(/^\s+|\s+$/g, "");
@@ -3827,6 +4053,8 @@ create policy "Anyone can read exam results" on public.exam_results for select t
       el("btnHistoryBack").addEventListener("click", function () { showScreen("screen-start"); });
       el("btnExamBack").addEventListener("click", function () {
         overlayAction = "back";
+        el("btnConfirmSubmit").textContent = "হ্যাঁ, হোমে যাও";
+        el("btnCancelSubmit").textContent = "পরীক্ষায় থাকো";
         el("modalTitle").textContent = "হোমে ফিরে যাবে?";
         el("modalText").textContent = "এই পরীক্ষাটি শেষ না করেই বের হয়ে যাচ্ছ — দেওয়া উত্তরগুলো সংরক্ষিত হবে না।";
         el("overlay").classList.add("open");
@@ -3840,6 +4068,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           overlayAction = "submit";
           el("overlay").classList.remove("open");
           if (timerId) { clearInterval(timerId); timerId = null; }
+          submitted = true;
           showScreen("screen-start");
         } else {
           finishExam(false);
@@ -3849,6 +4078,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
       el("btnRetake").addEventListener("click", function () {
         el("screen-result").classList.add("hidden");
         el("screen-start").classList.remove("hidden");
+        if (activeExams.length) renderExams();
         window.scrollTo({ top: 0 });
       });
     </script>
