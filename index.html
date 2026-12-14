@@ -545,6 +545,74 @@
       .modal .mrow .btn { flex: 1; }
       .modal .btn-go { background: var(--accent-grad); border: none; color: #fff; }
       .hidden { display: none !important; }
+
+      /* ---------- Sound toggle ---------- */
+      .snd-toggle {
+        flex: none; min-width: 44px; min-height: 44px; padding: 6px 10px;
+        border-radius: 999px; border: 1.5px solid var(--line);
+        background: var(--surface); color: var(--ink);
+        font-size: 18px; line-height: 1; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+        transition: transform .08s ease, background .12s ease;
+      }
+      .snd-toggle:active { transform: scale(.94); }
+      .snd-toggle.off { opacity: .55; }
+      .hero { position: relative; }
+      .snd-home {
+        position: absolute; top: 12px; right: 12px;
+        background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.45); color: #fff;
+      }
+      .snd-home.off { opacity: .6; }
+      .who .pr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      /* ---------- Sound & animation polish ---------- */
+      .progress-fill { transition: width .45s ease; }
+      .btn:active, .btn-start:active { transform: scale(.97); }
+      .choice:active { transform: scale(.98); }
+      .timer.low { animation: pulse2 1s ease-in-out infinite; }
+      @keyframes pulse2 {
+        0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(179,38,30,.25); }
+        50% { transform: scale(1.07); box-shadow: 0 0 0 7px rgba(179,38,30,0); }
+      }
+      /* Option select bounce + checkmark pop */
+      .opt.pop { animation: optpop .28s ease; }
+      @keyframes optpop { 0% { transform: scale(1); } 40% { transform: scale(1.025); } 100% { transform: scale(1); } }
+      .opt.selected .opt-check { animation: checkpop .3s ease; }
+      @keyframes checkpop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+      .opt.selected .letter { animation: letterpop .3s ease; }
+      @keyframes letterpop { 0% { transform: scale(.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+      /* Question slide transitions */
+      .qcard.q-slide-next { animation: qnext .26s ease; }
+      .qcard.q-slide-prev { animation: qprev .26s ease; }
+      @keyframes qnext { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+      @keyframes qprev { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+      /* Review cards staggered entrance */
+      .rcard-in { animation: rcardin .4s ease both; }
+      @keyframes rcardin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      /* Home choice entrance stagger */
+      .choice-list .choice { animation: cardin .35s ease both; }
+      .choice-list .choice:nth-child(2) { animation-delay: .04s; }
+      .choice-list .choice:nth-child(3) { animation-delay: .08s; }
+      .choice-list .choice:nth-child(4) { animation-delay: .12s; }
+      .choice-list .choice:nth-child(5) { animation-delay: .16s; }
+      .choice-list .choice:nth-child(6) { animation-delay: .20s; }
+      .choice-list .choice:nth-child(7) { animation-delay: .24s; }
+      .choice-list .choice:nth-child(8) { animation-delay: .28s; }
+      .choice-list .choice:nth-child(n+9) { animation-delay: .32s; }
+      @keyframes cardin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      /* Confetti */
+      #confettiCanvas {
+        position: fixed; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 60; display: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .opt.pop, .opt.selected .opt-check, .opt.selected .letter,
+        .qcard.q-slide-next, .qcard.q-slide-prev,
+        .rcard-in, .choice-list .choice { animation: none !important; }
+        .timer.low { animation: none; }
+        .progress-fill { transition: none; }
+        .btn:active, .btn-start:active, .choice:active { transform: none; }
+      }
     </style>
   </head>
   <body>
@@ -554,6 +622,7 @@
       <section id="screen-start">
         <div class="start-card">
           <div class="hero">
+            <button class="snd-toggle snd-home" id="btnSoundHome" type="button" aria-label="শব্দ চালু/বন্ধ করো">🔊</button>
             <p class="college">Mostafizur Rahman Private Exam</p>
             <h1 class="exam-title" id="startTitle">বহুনির্বাচনি পরীক্ষা</h1>
             <p class="exam-sub" id="startSub">আগে শ্রেণি, তারপর বিষয় ও পরীক্ষা বেছে নাও</p>
@@ -622,6 +691,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
               <span id="timerText">৩০:০০</span>
             </div>
+            <button class="snd-toggle" id="btnSoundExam" type="button" aria-label="শব্দ চালু/বন্ধ করো">🔊</button>
           </div>
           <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
         </div>
@@ -859,6 +929,9 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         </div>
       </div>
     </div>
+
+    <!-- Confetti canvas (results celebration, pointer-events none) -->
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
     <!-- Full-size view for question images (tap a question image to open) -->
     <div class="img-overlay" id="imgOverlay" role="dialog" aria-label="ছবি বড় করে দেখা">
@@ -2500,8 +2573,148 @@ create policy "Anyone can read exam results" on public.exam_results for select t
       var remaining = DURATION;
       var timerId = null;
       var submitted = false;
+      var navDir = 0;
+      var justSelectedIdx = -1;
+      var warned60 = false;
 
       var el = function (id) { return document.getElementById(id); };
+
+      /* ================= Sound effects (WebAudio, generated tones) ================= */
+      var SND_KEY = "mrpe_sound";
+      var soundOn = true;
+      try { soundOn = localStorage.getItem(SND_KEY) !== "off"; } catch (e) {}
+      var audioCtx = null;
+      var reducedMotion = false;
+      try { reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+      function ensureAudio() {
+        if (!soundOn) return null;
+        try {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        } catch (e) { return null; }
+      }
+      document.addEventListener("pointerdown", function () { ensureAudio(); }, { passive: true });
+      function tone(freq, delay, dur, type, vol, slideTo) {
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          var t0 = ctx.currentTime + (delay || 0);
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, t0);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t0); osc.stop(t0 + dur + 0.05);
+        } catch (e) {}
+      }
+      function playTap() { tone(520, 0, 0.09, "sine", 0.10, 760); }
+      function playNav(dir) {
+        if (dir > 0) tone(340, 0, 0.14, "sine", 0.05, 520);
+        else tone(520, 0, 0.14, "sine", 0.05, 340);
+      }
+      function playSubmit() { tone(523.25, 0, 0.14, "sine", 0.11); tone(659.25, 0.09, 0.14, "sine", 0.11); tone(783.99, 0.18, 0.22, "sine", 0.11); }
+      function playResult(pct) {
+        if (pct >= 60) {
+          var notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach(function (f, i) { tone(f, i * 0.11, 0.24, "triangle", 0.12); });
+          tone(1318.5, 0.48, 0.35, "triangle", 0.10);
+        } else if (pct >= 40) {
+          tone(440, 0, 0.2, "sine", 0.09); tone(554.37, 0.13, 0.26, "sine", 0.09);
+        } else {
+          tone(392, 0, 0.25, "sine", 0.07);
+        }
+      }
+      function playWarn() { tone(880, 0, 0.13, "sine", 0.09); tone(880, 0.18, 0.13, "sine", 0.09); }
+      function playBell() { tone(1046.5, 0, 0.5, "sine", 0.11); tone(1568, 0, 0.35, "sine", 0.05); }
+      function playReview(state) {
+        if (state === "ok") { tone(659.25, 0, 0.12, "sine", 0.08); tone(987.77, 0.08, 0.16, "sine", 0.08); }
+        else if (state === "bad") { tone(330, 0, 0.16, "sine", 0.06); }
+        else { tone(440, 0, 0.1, "sine", 0.05); }
+      }
+      function syncSoundButtons() {
+        ["btnSoundHome", "btnSoundExam"].forEach(function (id) {
+          var b = el(id);
+          if (!b) return;
+          b.textContent = soundOn ? "🔊" : "🔇";
+          b.classList.toggle("off", !soundOn);
+          b.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        });
+      }
+      function toggleSound() {
+        soundOn = !soundOn;
+        try { localStorage.setItem(SND_KEY, soundOn ? "on" : "off"); } catch (e) {}
+        syncSoundButtons();
+        if (soundOn) playTap();
+      }
+      /* Confetti burst (canvas, transform/opacity-friendly, ~1.5s) */
+      function fireConfetti() {
+        if (reducedMotion) return;
+        var cv = el("confettiCanvas");
+        if (!cv || !cv.getContext) return;
+        var ctx = cv.getContext("2d");
+        var W = window.innerWidth, H = window.innerHeight;
+        cv.width = W; cv.height = H;
+        cv.style.display = "block";
+        var colors = ["#14603c", "#4cc38a", "#e3b341", "#f59e0b", "#38bdf8", "#f472b6"];
+        var parts = [];
+        for (var i = 0; i < 90; i++) {
+          parts.push({
+            x: Math.random() * W, y: -20 - Math.random() * H * 0.35,
+            w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+            vy: 2.2 + Math.random() * 2.6, vx: -1.2 + Math.random() * 2.4,
+            rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+            c: colors[i % colors.length]
+          });
+        }
+        var start = null;
+        function frame(ts) {
+          if (!start) start = ts;
+          var t = ts - start;
+          ctx.clearRect(0, 0, W, H);
+          var alive = false;
+          parts.forEach(function (p) {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            if (p.y < H + 30) alive = true;
+            ctx.save();
+            ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.globalAlpha = t > 1100 ? Math.max(0, 1 - (t - 1100) / 400) : 1;
+            ctx.fillStyle = p.c;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (alive && t < 1600) requestAnimationFrame(frame);
+          else { ctx.clearRect(0, 0, W, H); cv.style.display = "none"; }
+        }
+        requestAnimationFrame(frame);
+      }
+      /* Count-up for the result score numbers */
+      function countUpResults(ok, pct) {
+        var scoreEl = el("resScore"), pctEl = el("resPct");
+        if (reducedMotion || !scoreEl) {
+          if (scoreEl) scoreEl.textContent = toBn(ok);
+          if (pctEl) pctEl.textContent = "শতকরা " + toBn(pct) + "% নম্বর";
+          return;
+        }
+        var start = null, dur = 900;
+        function step(ts) {
+          if (!start) start = ts;
+          var t = Math.min(1, (ts - start) / dur);
+          var eased = 1 - Math.pow(1 - t, 3);
+          scoreEl.textContent = toBn(Math.round(ok * eased));
+          if (pctEl) pctEl.textContent = "শতকরা " + toBn(Math.round(pct * eased)) + "% নম্বর";
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
 
       function answeredCount() {
         var c = 0;
@@ -2594,7 +2807,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         item.o.forEach(function (optText, idx) {
           var b = document.createElement("button");
           b.type = "button";
-          b.className = "opt" + (answers[current] === idx ? " selected" : "") + ((item.oImg && item.oImg[idx]) ? " opt-has-img" : "");
+          b.className = "opt" + (answers[current] === idx ? " selected" : "") + ((item.oImg && item.oImg[idx]) ? " opt-has-img" : "") + (justSelectedIdx === idx ? " pop" : "");
           b.setAttribute("aria-pressed", answers[current] === idx ? "true" : "false");
           var lt = document.createElement("span");
           lt.className = "letter"; lt.textContent = LETTERS[idx];
@@ -2626,7 +2839,12 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         el("btnPrev").disabled = current === 0;
         el("btnNext").disabled = current === TOTAL - 1;
         var qc = document.querySelector(".qcard");
-        if (qc) { qc.classList.remove("q-anim"); void qc.offsetWidth; qc.classList.add("q-anim"); }
+        if (qc) {
+          qc.classList.remove("q-anim", "q-slide-next", "q-slide-prev");
+          void qc.offsetWidth;
+          qc.classList.add(navDir > 0 ? "q-slide-next" : (navDir < 0 ? "q-slide-prev" : "q-anim"));
+        }
+        justSelectedIdx = -1;
         updateTop();
         renderPalette();
       }
@@ -2647,7 +2865,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
             b.className = "pbtn" + (answers[idx] !== null && answers[idx] !== undefined ? " done" : "") + (idx === current ? " current" : "");
             b.textContent = toBn(idx + 1);
             b.setAttribute("aria-label", "প্রশ্ন " + toBn(idx + 1));
-            b.addEventListener("click", function () { current = idx; renderQuestion(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+            b.addEventListener("click", function () { navDir = idx > current ? 1 : (idx < current ? -1 : 0); if (navDir !== 0) playNav(navDir); current = idx; renderQuestion(); window.scrollTo({ top: 0, behavior: "smooth" }); });
             grid.appendChild(b);
           })(i);
         }
@@ -2655,6 +2873,9 @@ create policy "Anyone can read exam results" on public.exam_results for select t
 
       function selectOption(idx) {
         answers[current] = idx;
+        justSelectedIdx = idx;
+        navDir = 0;
+        playTap();
         renderQuestion();
       }
 
@@ -2663,10 +2884,12 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         if (remaining <= 0) {
           remaining = 0;
           el("timerText").textContent = fmtTime(0);
+          playBell();
           finishExam(true);
           return;
         }
         el("timerText").textContent = fmtTime(remaining);
+        if (remaining === 60 && !warned60) { warned60 = true; playWarn(); }
         if (remaining < 300) el("timerBox").classList.add("low");
       }
 
@@ -2692,6 +2915,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         answers = [];
         for (var i = 0; i < TOTAL; i++) answers.push(null);
         current = 0; remaining = DURATION; submitted = false;
+        navDir = 0; justSelectedIdx = -1; warned60 = false;
         el("whoName").textContent = studentName;
         el("examTopTitle").textContent = ex.label + (examSubject ? " · " + examSubject : "");
         el("timerText").textContent = fmtTime(remaining);
@@ -2724,6 +2948,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
       function finishExam(auto) {
         if (submitted) return;
         submitted = true;
+        if (!auto) playSubmit();
         if (timerId) { clearInterval(timerId); timerId = null; }
         el("overlay").classList.remove("open");
         var ok = 0, bad = 0, none = 0;
@@ -2757,9 +2982,9 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         });
         el("resName").textContent = studentName;
         el("resExamLine").textContent = currentExam.label + " — " + currentExam.sub;
-        el("resScore").textContent = toBn(ok);
+        el("resScore").textContent = toBn(0);
         el("resTotal").textContent = toBn(TOTAL);
-        el("resPct").textContent = "শতকরা " + toBn(pct) + "% নম্বর";
+        el("resPct").textContent = "শতকরা " + toBn(0) + "% নম্বর";
         var ring = el("ringFg");
         if (ring) {
           ring.setAttribute("class", "ring-fg" + (pct >= 60 ? "" : (pct >= 40 ? " mid" : " low")));
@@ -2788,7 +3013,9 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           var mine = answers[i];
           var state = (mine === null || mine === undefined) ? "none" : (mine === item.a ? "ok" : "bad");
           var card = document.createElement("div");
-          card.className = "rcard " + state;
+          card.className = "rcard rcard-in " + state;
+          card.style.animationDelay = Math.min(i * 45, 650) + "ms";
+          (function (st) { card.addEventListener("click", function () { playReview(st); }); })(state);
           var head = document.createElement("div");
           head.className = "rhead";
           var rn = document.createElement("span");
@@ -2862,6 +3089,9 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         el("screen-start").classList.add("hidden");
         el("screen-result").classList.remove("hidden");
         window.scrollTo({ top: 0 });
+        countUpResults(ok, pct);
+        setTimeout(function () { playResult(pct); }, 350);
+        if (pct >= 60) setTimeout(fireConfetti, 250);
       }
 
       /* ================= CLASS → (GROUP) → SUBJECT → EXAM selection ================= */
@@ -2974,7 +3204,7 @@ create policy "Anyone can read exam results" on public.exam_results for select t
           wrap.appendChild(cr);
         }
         b.appendChild(r); b.appendChild(wrap);
-        b.addEventListener("click", onClick);
+        b.addEventListener("click", function () { playTap(); onClick(); });
         return b;
       }
 
@@ -4059,8 +4289,11 @@ create policy "Anyone can read exam results" on public.exam_results for select t
         el("modalText").textContent = "এই পরীক্ষাটি শেষ না করেই বের হয়ে যাচ্ছ — দেওয়া উত্তরগুলো সংরক্ষিত হবে না।";
         el("overlay").classList.add("open");
       });
-      el("btnPrev").addEventListener("click", function () { if (current > 0) { current--; renderQuestion(); } });
-      el("btnNext").addEventListener("click", function () { if (current < TOTAL - 1) { current++; renderQuestion(); } });
+      el("btnPrev").addEventListener("click", function () { if (current > 0) { navDir = -1; playNav(-1); current--; renderQuestion(); } });
+      el("btnNext").addEventListener("click", function () { if (current < TOTAL - 1) { navDir = 1; playNav(1); current++; renderQuestion(); } });
+      el("btnSoundHome").addEventListener("click", toggleSound);
+      el("btnSoundExam").addEventListener("click", toggleSound);
+      syncSoundButtons();
       el("btnSubmit").addEventListener("click", requestSubmit);
       el("btnCancelSubmit").addEventListener("click", function () { el("overlay").classList.remove("open"); });
       el("btnConfirmSubmit").addEventListener("click", function () {
